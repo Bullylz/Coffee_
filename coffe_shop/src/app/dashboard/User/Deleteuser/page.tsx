@@ -1,9 +1,17 @@
-// app/add-product/page.tsx
+// app/delete-user/page.tsx
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Camera } from 'lucide-react';
+import { useSearchParams, useRouter } from "next/navigation";
 
 export default function DeleteUserAccount() {
+
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const userId = searchParams.get("id");
+
+  const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5050";
+
   const [imagePreview, setImagePreview] = useState(null);
   const [formData, setFormData] = useState({
     firstname: '',
@@ -16,6 +24,78 @@ export default function DeleteUserAccount() {
     password: ''
   });
 
+  // ========================
+  // 1) โหลดข้อมูล user
+  // ========================
+  useEffect(() => {
+    if (userId) loadUser();
+  }, [userId]);
+
+  async function loadUser() {
+    try {
+      const res = await fetch(`${API}/api/users/search?userID=${userId}`);
+      const data = await res.json();
+
+      if (data.length === 0) {
+        alert("User not found");
+        return;
+      }
+
+      const u = data[0];
+
+      setFormData({
+        firstname: u.First_Name || "",
+        lastname: u.Last_Name || "",
+        dateOfBirth: u.Date_of_Birth || "",
+        phoneNumber: u.Phone_Number || "",
+        address: u.Address || "",
+        email: u.Email || "",
+        username: u.Username || "",
+        password: "" // ลบผู้ใช้ไม่ต้อง preload password
+      });
+
+    } catch (err) {
+      console.error("LOAD ERROR:", err);
+    }
+  }
+
+  // ========================
+  // 2) DELETE ผู้ใช้
+  // ========================
+  async function handleDelete() {
+    if (!userId) return alert("Missing user ID");
+  
+    try {
+      const res = await fetch(`${API}/api/users/${userId}`, {
+        method: "DELETE"
+      });
+  
+      const data = await res.json();
+  
+      if (!data.success) {
+        alert("Delete failed: " + data.message);
+        return;
+      }
+  
+      alert("User deleted successfully!");
+      router.push("/dashboard/User");
+  
+    } catch (err) {
+      console.error("DELETE ERROR:", err);
+      alert("Cannot connect to backend");
+    }
+  }
+
+  // ========================
+  // 3) CANCEL กลับหน้าเดิม
+  // ========================
+  const handleCancel = () => {
+    router.push("/dashboard/User");
+  };
+
+  // ========================
+  // ของเดิม UI (ห้ามแก้)
+  // ========================
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -35,31 +115,10 @@ export default function DeleteUserAccount() {
     }));
   };
 
-  const handleSave = () => {
-    console.log('Saving user:', formData);
-    alert('บันทึกข้อมูลสำเร็จ!');
-  };
-
-  const handleCancel = () => {
-    setFormData({
-      firstname: 'Naruepon',
-      lastname: '',
-      dateOfBirth: '',
-      phoneNumber: '',
-      address: '',
-      email: '',
-      username: '',
-      password: ''
-    });
-    setImagePreview(null);
-  };
-
   return (
     <div className="flex min-h-screen w-full bg-gray-700">
-      {/* Empty space for sidebar */}
       <div className="w-80"></div>
       
-      {/* Main Content */}
       <div className="flex-1 p-8 flex flex-col">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-white text-3xl">Delete User Account</h1>
@@ -76,7 +135,6 @@ export default function DeleteUserAccount() {
               <span className="font-semibold text-xl">User Information</span>
             </div>
 
-            {/* Profile Image Upload */}
             <div className="flex justify-center mb-3">
               <div className="relative">
                 <div className="w-60 h-60 rounded-full bg-indigo-400 flex items-center justify-center overflow-hidden">
@@ -88,6 +146,7 @@ export default function DeleteUserAccount() {
                     </div>
                   )}
                 </div>
+
                 <label className="absolute bottom-0 right-0 bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition">
                   <Camera className="w-6 h-6 text-white" />
                   <input
@@ -102,11 +161,9 @@ export default function DeleteUserAccount() {
 
             <hr className="mb-6 border-gray-400" />
 
-            {/* Form Fields */}
             <div className="grid grid-cols-2 gap-6">
-              {/* Left Column */}
               <div className="space-y-6">
-                {/* Firstname */}
+
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Firstname</label>
                   <input
@@ -114,12 +171,11 @@ export default function DeleteUserAccount() {
                     name="firstname"
                     value={formData.firstname}
                     onChange={handleInputChange}
-                    placeholder="ENTER FIRSTNAME"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
 
-                {/* Date of Birth */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Date of Birth</label>
                   <input
@@ -127,12 +183,11 @@ export default function DeleteUserAccount() {
                     name="dateOfBirth"
                     value={formData.dateOfBirth}
                     onChange={handleInputChange}
-                    placeholder="YY/MM/DD"
                     className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
 
-                {/* Phone number */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Phone number</label>
                   <input
@@ -140,12 +195,11 @@ export default function DeleteUserAccount() {
                     name="phoneNumber"
                     value={formData.phoneNumber}
                     onChange={handleInputChange}
-                    placeholder="ENTER PHONE NUMBER"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
 
-                {/* Email */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Email</label>
                   <input
@@ -153,12 +207,11 @@ export default function DeleteUserAccount() {
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    placeholder="ENTER EMAIL"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
 
-                {/* Username */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Username</label>
                   <input
@@ -166,15 +219,15 @@ export default function DeleteUserAccount() {
                     name="username"
                     value={formData.username}
                     onChange={handleInputChange}
-                    placeholder="ENTER USERNAME"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
+
               </div>
 
-              {/* Right Column */}
               <div className="space-y-6">
-                {/* Lastname */}
+
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Lastname</label>
                   <input
@@ -182,24 +235,22 @@ export default function DeleteUserAccount() {
                     name="lastname"
                     value={formData.lastname}
                     onChange={handleInputChange}
-                    placeholder="ENTER LASTNAME"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
 
-                {/* Address */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Address</label>
                   <textarea
                     name="address"
                     value={formData.address}
                     onChange={handleInputChange}
-                    placeholder="ENTER ADDRESS"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 h-64 resize-none placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0 h-64 resize-none"
+                    readOnly
                   />
                 </div>
 
-                {/* Password */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Password</label>
                   <input
@@ -207,17 +258,17 @@ export default function DeleteUserAccount() {
                     name="password"
                     value={formData.password}
                     onChange={handleInputChange}
-                    placeholder="ENTER PASSWORD"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
+                    readOnly
                   />
                 </div>
+
               </div>
             </div>
 
-            {/* Buttons */}
             <div className="flex justify-center gap-4 mt-8">
               <button
-                onClick={handleSave}
+                onClick={handleDelete}
                 className="bg-green-500 hover:bg-green-600 text-white px-12 py-3 rounded-lg font-semibold transition"
               >
                 DELETE
@@ -229,6 +280,7 @@ export default function DeleteUserAccount() {
                 CANCEL
               </button>
             </div>
+
           </div>
         </div>
       </div>

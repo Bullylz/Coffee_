@@ -1,19 +1,10 @@
-// app/add-product/page.tsx
 "use client";
 import { Coffee } from 'lucide-react';
-import React, { useRef, useState, FormEvent } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faSquarePlus,
-  faPenToSquare,
-  faTrash,
-  faCircleUser,
-  faRightFromBracket,
-} from "@fortawesome/free-solid-svg-icons";
+import React, { useRef, useState } from "react";
 
 export default function AddProductPage() {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [fileName, setFileName] = useState<string>("");
+  const API = "http://localhost:5050";
 
   const [formData, setFormData] = useState({
     productName: "",
@@ -24,12 +15,12 @@ export default function AddProductPage() {
     roastLevel: "",
   });
 
-  function handleInputChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  function handleInputChange(e: React.ChangeEvent<any>) {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   }
-
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -39,13 +30,58 @@ export default function AddProductPage() {
     reader.readAsDataURL(file);
   }
 
-  function handleSave() {
-    // TODO: ส่งข้อมูลไป API
-    console.log("Save", formData, imagePreview);
+  // ⭐⭐⭐ ADD PRODUCT (เวอร์ชันใหม่ ส่ง Product_ID อัตโนมัติ)
+  async function handleSave() {
+    if (!formData.productName || !formData.price) {
+      alert("Please fill product name and price");
+      return;
+    }
+
+    try {
+      // 1) โหลดสินค้าทั้งหมด เพื่อหา Product_ID ล่าสุด
+      const resList = await fetch(`${API}/api/coffee`);
+      const allProducts = await resList.json();
+
+      const lastId = Math.max(...allProducts.map((p: any) => Number(p.Product_ID)));
+      const newId = String(lastId + 1);    // ⭐ ไอดีใหม่
+
+      // 2) ประกอบข้อมูลสินค้า
+      const productData = {
+        Product_ID: newId, // ⭐ NEW
+        Product_Name: formData.productName.trim(),
+        Product_Source: formData.source.trim(),
+        Roast_Level: formData.roastLevel || "M",
+        Size: formData.size,
+        Taste_Note: formData.tasteNote.trim(),
+        Price_per_kg: Number(formData.price),
+        Image_URL: imagePreview,
+      };
+
+      console.log("SENDING TO BACKEND:", productData);
+
+      // 3) ส่งขึ้น backend
+      const res = await fetch(`${API}/product`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(productData), // ⭐ ไม่มี product:{}
+      });
+
+      const data = await res.json();
+      console.log("API RESULT:", data);
+
+      if (res.ok) {
+        alert("Product Added Successfully!");
+        handleCancel();
+      } else {
+        alert("Add Failed: " + (data.message || "Unknown error"));
+      }
+    } catch (err) {
+      console.error("FETCH ERROR:", err);
+      alert("Cannot connect to backend");
+    }
   }
 
   function handleCancel() {
-    // รีเซ็ตแบบฟอร์ม
     setFormData({
       productName: "",
       price: "",
@@ -57,31 +93,30 @@ export default function AddProductPage() {
     setImagePreview(null);
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    alert("Submitted (demo)");
-  }
-
   return (
     <div className="flex min-h-screen w-full bg-gray-700">
-      {/* Empty space for sidebar */}
+
       <div className="w-80"></div>
-      
-      {/* Main Content */}
+
       <div className="flex-2 p-5 flex flex-col">
+
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-white text-3xl ">Add Product</h1>
           <h2 className="text-white text-3xl ">Product Management</h2>
         </div>
+
         <hr className='mb-4 border-white'/>
+
         <div className="bg-white rounded-3xl p-5">
           <div className="flex gap-6">
-            {/* Left Column - Form */}
+
+            {/* LEFT FORM */}
             <div className="flex-1 bg-gray-300 rounded-2xl p-6">
+
               <div className="flex items-center gap-3 mb-6">
                 <div className="bg-black p-3 rounded-lg">
-                <Coffee className="w-6 h-6 text-white" />
-              </div>
+                  <Coffee className="w-6 h-6 text-white" />
+                </div>
                 <span className="text-xl font-semibold">Product Information</span>
               </div>
 
@@ -98,7 +133,7 @@ export default function AddProductPage() {
                 />
               </div>
 
-              {/* Price and Size */}
+              {/* Price + Size */}
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block font-semibold mb-2">Price</label>
@@ -111,18 +146,19 @@ export default function AddProductPage() {
                     className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
+
                 <div>
                   <label className="block font-semibold mb-2">Size</label>
                   <select
                     name="size"
                     value={formData.size}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 appearance-none"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   >
-                    <option value="">Selection Dropdown</option>
+                    <option value="">Select Size</option>
                     <option value="250g">250 g</option>
-                    <option value="500 g">500 g</option>
-                    <option value="1 kg">1 kg</option>
+                    <option value="500g">500 g</option>
+                    <option value="1kg">1 kg</option>
                   </select>
                 </div>
               </div>
@@ -147,7 +183,7 @@ export default function AddProductPage() {
                   name="source"
                   value={formData.source}
                   onChange={handleInputChange}
-                  placeholder="Description Source"
+                  placeholder="Origin"
                   className="w-full px-4 py-3 rounded-lg bg-white border-0"
                 />
               </div>
@@ -155,22 +191,26 @@ export default function AddProductPage() {
               {/* Roast Level */}
               <div className="mb-4">
                 <label className="block font-semibold mb-2">Roast Level</label>
-                <input
-                  type="text"
+                <select
                   name="roastLevel"
                   value={formData.roastLevel}
                   onChange={handleInputChange}
-                  placeholder="Description Roast Level"
                   className="w-full px-4 py-3 rounded-lg bg-white border-0"
-                />
+                >
+                  <option value="">Select Roast Level</option>
+                  <option value="L">Light</option>
+                  <option value="M">Medium</option>
+                  <option value="D">Dark</option>
+                </select>
               </div>
             </div>
 
-            {/* Right Column - Image Upload */}
+            {/* RIGHT IMAGE UPLOAD */}
             <div className="w-96 flex flex-col">
+
               <div className="flex-1 bg-gray-300 rounded-2xl p-6 mb-4 flex items-center justify-center min-h-[400px]">
                 {imagePreview ? (
-                  <img src={imagePreview} alt="Preview" className="max-w-full max-h-full object-contain rounded-lg" />
+                  <img src={imagePreview} className="max-w-full max-h-full object-contain rounded-lg" />
                 ) : (
                   <div className="text-gray-500 text-center">Image Preview</div>
                 )}
@@ -179,12 +219,7 @@ export default function AddProductPage() {
               <div className="flex items-center justify-between mb-6">
                 <span className="font-semibold">Image</span>
                 <label className="bg-white px-6 py-2 rounded-lg cursor-pointer hover:bg-gray-100 transition">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                  />
+                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                   Upload File
                 </label>
               </div>
@@ -196,6 +231,7 @@ export default function AddProductPage() {
                 >
                   SAVE
                 </button>
+
                 <button
                   onClick={handleCancel}
                   className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold transition"
@@ -203,9 +239,12 @@ export default function AddProductPage() {
                   CANCEL
                 </button>
               </div>
+
             </div>
+
           </div>
         </div>
+
       </div>
     </div>
   );

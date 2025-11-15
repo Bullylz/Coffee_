@@ -35,10 +35,46 @@ export default function AddUserAccount() {
     }));
   };
 
-  const handleSave = () => {
-    console.log('Saving user:', formData);
-    alert('บันทึกข้อมูลสำเร็จ!');
-  };
+  async function handleSave() {
+    const API = "http://localhost:5050";
+  
+    const userData = {
+      First_Name: formData.firstname.trim(),
+      Last_Name: formData.lastname.trim(),
+      Date_of_Birth: formData.dateOfBirth,
+      Phone_Number: formData.phoneNumber.trim(),
+      Address: formData.address.trim(),
+      Email: formData.email.trim(),
+      Username: formData.username.trim(),
+      Password: formData.password.trim(),
+    };
+  
+    console.log("Sending user:", userData);
+  
+    try {
+      const res = await fetch(`${API}/api/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+      });
+  
+      const data = await res.json();
+      console.log("RESULT:", data);
+  
+      if (!data.success) {
+        alert("Add failed: " + data.message);
+        return;
+      }
+  
+      alert(`User Added! New ID = ${data.User_ID}`);
+      handleCancel();
+  
+    } catch (err) {
+      console.error("ERROR:", err);
+      alert("Cannot connect to backend");
+    }
+  }
+  
 
   const handleCancel = () => {
     setFormData({

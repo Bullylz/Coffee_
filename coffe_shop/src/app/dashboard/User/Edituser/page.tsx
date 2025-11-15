@@ -1,9 +1,16 @@
-// app/add-product/page.tsx
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Camera } from 'lucide-react';
+import { useSearchParams, useRouter } from "next/navigation";
 
 export default function EditUserAccount() {
+
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const userId = searchParams.get("id");
+
+  const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5050";
+
   const [imagePreview, setImagePreview] = useState(null);
   const [formData, setFormData] = useState({
     firstname: '',
@@ -15,6 +22,89 @@ export default function EditUserAccount() {
     username: '',
     password: ''
   });
+
+  // ==============================
+  // 1) โหลดข้อมูล user จาก backend
+  // ==============================
+  useEffect(() => {
+    if (userId) loadUser();
+  }, [userId]);
+
+  async function loadUser() {
+    try {
+      const res = await fetch(`${API}/api/users/search?userID=${userId}`);
+      const data = await res.json();
+
+      if (data.length === 0) {
+        alert("User not found");
+        return;
+      }
+
+      const u = data[0];
+
+      setFormData({
+        firstname: u.First_Name || "",
+        lastname: u.Last_Name || "",
+        dateOfBirth: u.Date_of_Birth || "",
+        phoneNumber: u.Phone_Number || "",
+        address: u.Address || "",
+        email: u.Email || "",
+        username: u.Username || "",
+        password: "" // password ไม่ preload
+      });
+
+    } catch (err) {
+      console.error("ERROR loading user:", err);
+    }
+  }
+
+  // ==============================
+  // 2) UPDATE / PUT
+  // ==============================
+  async function handleSave() {
+    if (!userId) return alert("Missing user ID");
+
+    const bodyData = {
+      First_Name: formData.firstname,
+      Last_Name: formData.lastname,
+      Date_of_Birth: formData.dateOfBirth,
+      Phone_Number: formData.phoneNumber,
+      Address: formData.address,
+      Email: formData.email,
+      Username: formData.username,
+      Password: formData.password, // optional
+    };
+
+    try {
+      const res = await fetch(`${API}/api/users/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyData)
+      });
+
+      const data = await res.json();
+      console.log("UPDATE RESULT:", data);
+
+      if (!data.success) {
+        alert("Update failed: " + data.message);
+        return;
+      }
+
+      alert("User updated successfully!");
+      router.push("/dashboard/User");
+
+    } catch (err) {
+      console.error("UPDATE ERROR:", err);
+      alert("Cannot connect to backend");
+    }
+  }
+
+  // ==============================
+  // 3) CANCEL → reset แล้วกลับหน้า
+  // ==============================
+  const handleCancel = () => {
+    router.push("/dashboard/User");
+  };
 
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
@@ -35,31 +125,10 @@ export default function EditUserAccount() {
     }));
   };
 
-  const handleSave = () => {
-    console.log('Saving user:', formData);
-    alert('บันทึกข้อมูลสำเร็จ!');
-  };
-
-  const handleCancel = () => {
-    setFormData({
-      firstname: '',
-      lastname: '',
-      dateOfBirth: '',
-      phoneNumber: '',
-      address: '',
-      email: '',
-      username: '',
-      password: ''
-    });
-    setImagePreview(null);
-  };
-
   return (
     <div className="flex min-h-screen w-full bg-gray-700">
-      {/* Empty space for sidebar */}
       <div className="w-80"></div>
-      
-      {/* Main Content */}
+
       <div className="flex-1 p-8 flex flex-col">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-white text-3xl">Edit User Account</h1>
@@ -76,7 +145,6 @@ export default function EditUserAccount() {
               <span className="font-semibold text-xl">User Information</span>
             </div>
 
-            {/* Profile Image Upload */}
             <div className="flex justify-center mb-3">
               <div className="relative">
                 <div className="w-60 h-60 rounded-full bg-indigo-400 flex items-center justify-center overflow-hidden">
@@ -88,6 +156,7 @@ export default function EditUserAccount() {
                     </div>
                   )}
                 </div>
+
                 <label className="absolute bottom-0 right-0 bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition">
                   <Camera className="w-6 h-6 text-white" />
                   <input
@@ -102,11 +171,9 @@ export default function EditUserAccount() {
 
             <hr className="mb-6 border-gray-400" />
 
-            {/* Form Fields */}
             <div className="grid grid-cols-2 gap-6">
-              {/* Left Column */}
+
               <div className="space-y-6">
-                {/* Firstname */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Firstname</label>
                   <input
@@ -115,11 +182,10 @@ export default function EditUserAccount() {
                     value={formData.firstname}
                     onChange={handleInputChange}
                     placeholder="ENTER FIRSTNAME"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
 
-                {/* Date of Birth */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Date of Birth</label>
                   <input
@@ -127,12 +193,10 @@ export default function EditUserAccount() {
                     name="dateOfBirth"
                     value={formData.dateOfBirth}
                     onChange={handleInputChange}
-                    placeholder="YY/MM/DD"
                     className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
 
-                {/* Phone number */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Phone number</label>
                   <input
@@ -140,12 +204,10 @@ export default function EditUserAccount() {
                     name="phoneNumber"
                     value={formData.phoneNumber}
                     onChange={handleInputChange}
-                    placeholder="ENTER PHONE NUMBER"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
 
-                {/* Email */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Email</label>
                   <input
@@ -153,12 +215,10 @@ export default function EditUserAccount() {
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    placeholder="ENTER EMAIL"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
 
-                {/* Username */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Username</label>
                   <input
@@ -166,15 +226,12 @@ export default function EditUserAccount() {
                     name="username"
                     value={formData.username}
                     onChange={handleInputChange}
-                    placeholder="ENTER USERNAME"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
               </div>
 
-              {/* Right Column */}
               <div className="space-y-6">
-                {/* Lastname */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Lastname</label>
                   <input
@@ -182,24 +239,20 @@ export default function EditUserAccount() {
                     name="lastname"
                     value={formData.lastname}
                     onChange={handleInputChange}
-                    placeholder="ENTER LASTNAME"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
 
-                {/* Address */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Address</label>
                   <textarea
                     name="address"
                     value={formData.address}
                     onChange={handleInputChange}
-                    placeholder="ENTER ADDRESS"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 h-64 resize-none placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0 h-64 resize-none"
                   />
                 </div>
 
-                {/* Password */}
                 <div>
                   <label className="block font-semibold mb-2 text-lg">Password</label>
                   <input
@@ -207,14 +260,12 @@ export default function EditUserAccount() {
                     name="password"
                     value={formData.password}
                     onChange={handleInputChange}
-                    placeholder="ENTER PASSWORD"
-                    className="w-full px-4 py-3 rounded-lg bg-white border-0 placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-lg bg-white border-0"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Buttons */}
             <div className="flex justify-center gap-4 mt-8">
               <button
                 onClick={handleSave}
@@ -222,6 +273,7 @@ export default function EditUserAccount() {
               >
                 UPDATE
               </button>
+
               <button
                 onClick={handleCancel}
                 className="bg-red-500 hover:bg-red-600 text-white px-12 py-3 rounded-lg font-semibold transition"
@@ -229,6 +281,7 @@ export default function EditUserAccount() {
                 CANCEL
               </button>
             </div>
+
           </div>
         </div>
       </div>

@@ -44,13 +44,11 @@ export default function Login() {
 
       console.log("Login Response:", data);
 
-      if (["Nattakit", "Babu", "Ton", "Toy"].includes(data.found)) {
-        router.push("/dashboard/Product");
-      } else if (data.found) {
-        router.push("/");
+      if (data.found) {
+        router.push("/dashboard/User");
       } else {
         setMessage("Username or password incorrect");
-      }
+      }      
     } catch (error) {
       console.error("Login error:", error);
       setMessage("Server error, please try again later");

@@ -161,13 +161,14 @@ export default function SearchPage() {
               onClick={() => router.push(`/coffee/${r.id}`)}
             >
               <div className="m-5">
-                <Image
-                  src={r.img}
-                  alt={r.title}
-                  width={300}
-                  height={200}
-                  className="rounded-md object-cover"
-                />
+              <Image
+  src={r.img && r.img.startsWith("http") ? r.img : "/default.png"}
+  alt={r.title}
+  width={300}
+  height={200}
+  className="rounded-md object-cover"
+/>
+
               </div>
 
               <div className="flex justify-between items-center px-5 pb-5">

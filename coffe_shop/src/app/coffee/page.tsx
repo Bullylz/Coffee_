@@ -11,7 +11,7 @@ interface Product {
   Roast_Level: string;
   Size: string;
   Price_per_kg: number;
-  Image_URL: string;
+  Image_URL: string | null; // 👈 รองรับ null
 }
 
 export default function SearchPage() {
@@ -40,21 +40,15 @@ export default function SearchPage() {
       }
     };
     fetchProducts();
-  }, []);
-  
+  }, [API]);
 
-  // ถ้า loading ให้โชว์หน้าโหลด
-  if (loading) {
-    return <LoadingScene />;
-  }
+  if (loading) return <LoadingScene />;
 
-  // ไปหน้า detail
   const purchasePage = (id: string) => {
     router.push(`/coffee/${id}`);
   };
 
   return (
-    
     <div className="min-h-screen py-8 px-6">
       {products.length === 0 ? (
         <p className="text-center text-gray-600">No products found 😢</p>
@@ -67,14 +61,22 @@ export default function SearchPage() {
               className="w-full max-w-sm bg-white rounded-lg shadow hover:shadow-lg transition cursor-pointer"
             >
               <div className="flex flex-col">
-                <Image
-                  src={item.Image_URL}
-                  alt={item.Product_Name}
-                  width={500}
-                  height={600}
-                  className="rounded-t-lg object-cover w-full"
-                  unoptimized
-                />
+
+                {/* ✅ แก้ปัญหา Image_URL = "" หรือ null */}
+                {item.Image_URL ? (
+                  <Image
+                    src={item.Image_URL}
+                    alt={item.Product_Name}
+                    width={500}
+                    height={600}
+                    className="rounded-t-lg object-cover w-full"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="rounded-t-lg bg-gray-300 w-full h-[300px] flex items-center justify-center text-gray-600">
+                    No Image
+                  </div>
+                )}
 
                 <div className="px-4 py-4">
                   <h3 className="text-lg font-semibold text-gray-800 truncate">

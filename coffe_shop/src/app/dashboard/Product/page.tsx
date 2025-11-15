@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 export default function ProductManagement() {
   const router = useRouter();
 
-  const gotoAddProduct = () => router.push("/dasdboard/Product/Addproduct");
+  const gotoAddProduct = () => router.push("/dashboard/Product/Addproduct");
   const gotoEditProduct = (id: string) =>
-    router.push(`/dasdboard/Product/Editproduct?id=${id}`);
+    router.push(`/dashboard/Product/Editproduct?id=${id}`);
   const gotoDeleteProduct = (id: string) =>
-    router.push(`/dasdboard/Product/Deleteproduct?id=${id}`);
+    router.push(`/dashboard/Product/Deleteproduct?id=${id}`);
 
   // ⭐ state ตรงกับ DB
   const [searchForm, setSearchForm] = useState({
